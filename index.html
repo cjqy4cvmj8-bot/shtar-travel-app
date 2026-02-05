@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>أرض عشتار | السياحة والسفر</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D6FA3">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap');
+body {margin:0;font-family: 'Cairo', sans-serif;background: linear-gradient(135deg,#0B3C5D,#021526);color:#fff;}
+h1,h2,h3,h4,h5,h6{margin:10px 0;}
+a{text-decoration:none;color:#fff;}
+.home,.center{height:100vh;display:flex;justify-content:center;align-items:center;}
+.overlay{text-align:center;}
+.overlay h1{font-size:64px;margin-bottom:10px;}
+.overlay p{font-size:20px;opacity:0.9;}
+.btn{display:inline-block;margin-top:20px;padding:12px 30px;background:#1D6FA3;color:#fff;border-radius:30px;font-size:18px;cursor:pointer;}
+.btn:hover{background:#38BDF8;}
+.login-box{background: rgba(255,255,255,0.08);padding:30px;border-radius:15px;width:320px;text-align:center;}
+.login-box input{width:100%;padding:12px;margin-bottom:12px;border-radius:8px;border:none;outline:none;}
+.login-box button{width:100%;padding:12px;border:none;border-radius:8px;background:#1D6FA3;color:#fff;font-size:16px;cursor:pointer;}
+#error{margin-top:10px;color:#ffb4b4;}
+table{width:100%;border-collapse:collapse;margin-top:15px;}
+table,th,td{border:1px solid #38BDF8;}
+th,td{padding:8px;text-align:center;}
+input{margin-bottom:5px;}
+#myTrips div, #myGuideTrips div{margin-bottom:10px;padding:10px;background: rgba(255,255,255,0.08);border-radius:8px;}
+#map,#mapTraveler,#mapGuide{height:300px;margin-top:15px;display:none;}
+</style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+</head>
+<body>
+<div id="homePage" class="home">
+    <div class="overlay">
+        <h1>أرض عشتار</h1>
+        <p>نظام إدارة الرحلات السياحية</p>
+        <button class="btn" onclick="showLogin()">تسجيل الدخول</button>
+    </div>
+</div>
+<div id="loginPage" class="center" style="display:none;">
+    <div class="login-box">
+        <h2>تسجيل الدخول</h2>
+        <input id="username" placeholder="اسم المستخدم">
+        <input id="password" type="password" placeholder="كلمة المرور">
+        <button onclick="login()">دخول</button>
+        <p id="error"></p>
+    </div>
+</div>
+<div id="adminPage" style="display:none;padding:15px;">
+<h1>لوحة إدارة الرحلات</h1>
+<button class="btn" onclick="logout()">تسجيل خروج</button>
+<hr>
+<h3>إضافة رحلة جديدة</h3>
+<div>
+    <input id="traveler" placeholder="اسم المسافر">
+    <input id="pickup" placeholder="موعد الاستقبال">
+    <input id="tourTime" placeholder="موعد الجولة">
+    <input id="dropoff" placeholder="موعد التوديع">
+    <input id="driver" placeholder="اسم السائق">
+    <input id="guide" placeholder="اسم المرشد">
+    <button onclick="addTrip()">إضافة الرحلة</button>
+</div>
+<hr>
+<h3>الرحلات الحالية</h3>
+<table>
+<thead><tr><th>رقم الحجز</th><th>المسافر</th><th>السائق</th><th>المرشد</th><th>الحالة</th></tr></thead>
+<tbody id="tripTable"></tbody>
+</table>
+</div>
+<div id="driverPage" style="display:none;padding:15px;">
+<h1>🚗 صفحة السائق</h1>
+<p id="welcome"></p>
+<button class="btn" onclick="logout()">تسجيل خروج</button>
+<hr>
+<h3>رحلاتي</h3>
+<div id="myTrips"></div>
+<hr>
+<h3>التتبع المباشر</h3>
+<button onclick="startTracking()">بدء التتبع</button>
+<button onclick="stopTracking()">إيقاف التتبع</button>
+<p id="status"></p>
+<div id="map"></div>
+</div>
+<div id="guidePage" style="display:none;padding:15px;">
+<h1>🧭 صفحة المرشد</h1>
+<p id="welcomeGuide"></p>
+<button class="btn" onclick="logout()">تسجيل خروج</button>
+<hr>
+<h3>جدول جولاتي</h3>
+<div id="myGuideTrips"></div>
+<div id="mapGuide"></div>
+</div>
+<div id="travelerPage" style="display:none;padding:15px;">
+<h1>🧍‍♂️ متابعة الرحلة</h1>
+<div class="login-box">
+    <input id="booking" placeholder="أدخل رقم الحجز">
+    <button onclick="trackTrip()">متابعة</button>
+</div>
+<hr>
+<div id="tripInfo"></div>
+<div id="mapTraveler"></div>
+</div>
+<script>
+const users=[{ username:"admin", password:"1234", role:"admin"},{ username:"driver1", password:"1234", role:"driver"},{ username:"guide1", password:"1234", role:"guide"}];
+let trips=JSON.parse(localStorage.getItem("trips"))||[];
+let currentUser=null;
+function showLogin(){document.getElementById("homePage").style.display="none";document.getElementById("loginPage").style.display="flex";}
+function login(){const u=document.getElementById("username").value.trim();const p=document.getElementById("password").value.trim();const user=users.find(x=>x.username===u&&x.password===p);if(!user){document.getElementById("error").innerText="بيانات الدخول غير صحيحة";return;}currentUser=user;document.getElementById("error").innerText="";document.getElementById("loginPage").style.display="none";document.getElementById("homePage").style.display="none";if(user.role==="admin") showAdmin();if(user.role==="driver") showDriver();if(user.role==="guide") showGuide();}
+function logout(){currentUser=null;document.getElementById("adminPage").style.display="none";document.getElementById("driverPage").style.display="none";document.getElementById("travelerPage").style.display="none";document.getElementById("guidePage").style.display="none";document.getElementById("loginPage").style.display="flex";}
+function showAdmin(){document.getElementById("adminPage").style.display="block";renderTrips();}
+function generateBooking(){return "IS"+Math.floor(100000+Math.random()*900000);}
+function addTrip(){const trip={booking:generateBooking(),traveler:document.getElementById("traveler").value,pickup:document.getElementById("pickup").value,tourTime:document.getElementById("tourTime").value,dropoff:document.getElementById("dropoff").value,driver:document.getElementById("driver").value,guide:document.getElementById("guide").value,status:"قيد التنفيذ"};trips.push(trip);localStorage.setItem("trips",JSON.stringify(trips));renderTrips();}
+function renderTrips(){const table=document.getElementById("tripTable");table.innerHTML="";trips.forEach(t=>{table.innerHTML+=`<tr><td>${t.booking}</td><td>${t.traveler}</td><td>${t.driver}</td><td>${t.guide}</td><td>${t.status}</td></tr>`;});}
+let watchId=null,map=null,marker=null,activeBooking=null;
+function showDriver(){document.getElementById("driverPage").style.display="block";document.getElementById("welcome").innerText=`مرحبًا ${currentUser.username}`;renderMyTrips();}
+function renderMyTrips(){const myTripsDiv=document.getElementById("myTrips");const myTrips=trips.filter(t=>t.driver===currentUser.username);if(myTrips.length===0){myTripsDiv.innerHTML="لا توجد رحلات حالياً";return;}myTripsDiv.innerHTML=myTrips.map(t=>`<div><b>رقم الحجز:</b>${t.booking}<br><b>المسافر:</b>${t.traveler}<br><button onclick="selectTrip('${t.booking}')">اختيار الرحلة</button></div>`).join("");}
+function selectTrip(booking){activeBooking=booking;document.getElementById("status").innerText=`🚐 الرحلة النشطة: ${booking}`;initMap();}
+function initMap(){if(!map){map=L.map('map').setView([33.3152,44.3661],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);marker=L.marker([33.3152,44.3661]).addTo(map);}}
+function startTracking(){if(!activeBooking){alert("اختر رحلة أولاً");return;}if(!navigator.geolocation){alert("GPS غير مدعوم");return;}document.getElementById("status").innerText="📡 جاري التتبع...";watchId=navigator.geolocation.watchPosition(pos=>{const location={lat:pos.coords.latitude,lng:pos.coords.longitude,time:new Date().toLocaleTimeString()};localStorage.setItem("live_"+activeBooking,JSON.stringify(location));marker.setLatLng([location.lat,location.lng]);map.setView([location.lat,location.lng]);},()=>{alert("فشل في تحديد الموقع");},{enableHighAccuracy:true});}
+function stopTracking(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;document.getElementById("status").innerText="⛔ تم إيقاف التتبع";}}
+let mapTraveler=null,intervalId=null;
+function trackTrip(){const booking=document.getElementById("booking").value.trim();const trip=trips.find(t=>t.booking===booking);if(!trip){document.getElementById("tripInfo").innerHTML="❌ رقم الحجز غير موجود";return;}document.getElementById("tripInfo").innerHTML=`<p><b>المسافر:</b>${trip.traveler}</p><p><b>موعد الاستقبال:</b>${trip.pickup}</p><p><b>موعد الجولة:</b>${trip.tourTime}</p><p><b>موعد التوديع:</b>${trip.dropoff}</p><p><b>الحالة:</b>${trip.status}</p>`;document.getElementById("mapTraveler").style.display="block";if(!mapTraveler){mapTraveler=L.map('mapTraveler').setView([33.3152,44.3661],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapTraveler);marker=L.marker([33.3152,44.3661]).addTo(mapTraveler);}if(intervalId) clearInterval(intervalId);intervalId=setInterval(()=>updateLocationTraveler(booking),3000);}
+function updateLocationTraveler(booking){const data=localStorage.getItem("live_"+booking);if(!data) return;const loc=JSON.parse(data);marker.setLatLng([loc.lat,loc.lng]);mapTraveler.setView([loc.lat,loc.lng]);}
+function showGuide(){document.getElementById("guidePage").style.display="block";document.getElementById("welcomeGuide").innerText = `مرحبًا ${currentUser.username}`;renderGuideTrips();}
+function renderGuideTrips(){const myGuideTripsDiv=document.getElementById("myGuideTrips");const myTrips=trips.filter(t=>t.guide===currentUser.username);if(myTrips.length===0){myGuideTripsDiv.innerHTML="لا توجد جولات حالياً";return;}myGuideTripsDiv.innerHTML=myTrips.map(t=>`<div><b>رقم الحجز:</b>${t.booking}<br><b>المسافر:</b>${t.traveler}<br><b>موعد الجولة:</b>${t.tourTime}</b><br><b>الحالة:</b><span id="status_${t.booking}">${t.status}</span><br><button onclick="updateTripStatus('${t.booking}','بدأت')">بدأت</button> <button onclick="updateTripStatus('${t.booking}','انتهت')">انتهت</button></div>`).join("");}
+function updateTripStatus(booking,status){const trip=trips.find(t=>t.booking===booking);if(trip){trip.status=status;localStorage.setItem("trips",JSON.stringify(trips));const statusSpan=document.getElementById(`status_${booking}`);if(statusSpan) statusSpan.innerText=status;}}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(reg=>console.log("Service Worker مسجل",reg)).catch(err=>console.log("فشل تسجيل Service Worker",err));});}
+</script>
+</body>
+</html>

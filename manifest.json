@@ -1,0 +1,14 @@
+{
+  "name": "أرض عشتار",
+  "short_name": "أرض عشتار",
+  "description": "نظام إدارة الرحلات السياحية",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0B3C5D",
+  "theme_color": "#1D6FA3",
+  "orientation": "portrait-primary",
+  "icons": [
+    {"src": "icon-192.png","sizes": "192x192","type": "image/png"},
+    {"src": "icon-512.png","sizes": "512x512","type": "image/png"}
+  ]
+}
